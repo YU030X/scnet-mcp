@@ -34,7 +34,7 @@ uv run scnet-mcp list
 
 设计约束：
 
-- 凭据只从环境变量或 `.env` 读取，日志与返回值中不出现 `sshPassword`、token、AK/SK。
+- 凭据默认从 `~/.scnet-mcp/.config` 读取（首次运行自动生成模板），也可通过环境变量覆盖；日志与返回值中不出现 `sshPassword`、token、AK/SK。
 - AK/SK 使用符合 SCNet OpenAPI 2.0 规范的 HMAC-SHA256 签名（键排序、紧凑 JSON）。
 - 令牌与 AI 端点在内存中做 TTL 缓存，鉴权失败时自动失效并重试一次。
 
@@ -90,7 +90,7 @@ env = { SCNET_USERNAME = "your-name", SCNET_ACCESS_KEY = "your-ak", SCNET_SECRET
 }
 ```
 
-也可以把凭据留在 `.env`，配置中只保留 `SCNET_ENV_FILE` 指向该文件。
+推荐直接把凭据填进 `~/.scnet-mcp/.config`（首次运行自动创建模板），MCP 客户端配置中就无需再明文写密钥；也可通过 `SCNET_CONFIG_FILE` 指定自定义路径。
 
 ## 命令行 / CLI usage
 
@@ -115,12 +115,12 @@ scnet-mcp wait-stopped --notebook-id <id> --timeout 180
 | `SCNET_ACCESS_KEY` | 是 | Access Key。 |
 | `SCNET_SECRET_KEY` | 是 | Secret Key（仅用于本地签名）。 |
 | `SCNET_NOTEBOOK_ID` | 否 | 默认 Notebook id，供省略 `notebook_id` 的调用使用。 |
-| `SCNET_ENV_FILE` | 否 | 指定 dotenv 文件路径，默认 `.env`。 |
+| `SCNET_CONFIG_FILE` | 否 | 自定义配置文件路径，默认 `~/.scnet-mcp/.config`（首次运行自动生成模板）。 |
 | `SCNET_REQUEST_TIMEOUT` | 否 | HTTP 超时秒数，默认 `20`。 |
 | `SCNET_TOKEN_TTL` | 否 | 令牌缓存秒数，默认 `600`。 |
 | `SCNET_DISCOVERY_TTL` | 否 | 中心/端点缓存秒数，默认 `600`。 |
 
-复制 `.env.example` 为 `.env` 后填入自己的凭据即可；`.env` 已在 `.gitignore` 中。
+首次运行会自动在用户目录创建 `~/.scnet-mcp/.config` 模板，填入凭据即可（也可参考 `.env.example`）；环境变量优先级高于配置文件。
 
 ## 开发与测试 / Development
 

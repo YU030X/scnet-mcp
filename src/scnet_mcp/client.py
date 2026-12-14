@@ -14,7 +14,7 @@ from typing import Any, Literal, TypeVar
 
 import httpx
 
-from .config import SCNetSettings
+from .config import SCNetSettings, default_config_path
 
 __all__ = [
     "AIEndpoint",
@@ -156,7 +156,7 @@ class SCNetClient:
             raise SCNetAuthError(
                 "Missing SCNet credentials: "
                 + ", ".join(missing)
-                + ". Set them in the environment or a .env file (see .env.example)."
+                + f". Fill in {default_config_path()} or set them in the environment."
             )
         self._http_client = http_client
         self._owns_http_client = http_client is None

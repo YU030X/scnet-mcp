@@ -19,7 +19,7 @@ from scnet_mcp.client import (
     SCNetTimeoutError,
     sign_request,
 )
-from scnet_mcp.config import SCNetSettings
+from scnet_mcp.config import SCNetSettings, default_config_path
 
 AI_BASE = "https://ai-a.scnet.cn"
 DETAIL_URL = f"{AI_BASE}/ai/openapi/v2/notebook/detail?notebookId=nb-1"
@@ -71,6 +71,7 @@ def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "SCNET_ACCESS_KEY",
         "SCNET_SECRET_KEY",
         "SCNET_NOTEBOOK_ID",
+        "SCNET_CONFIG_FILE",
         "SCNET_ENV_FILE",
     ):
         monkeypatch.delenv(var, raising=False)
@@ -406,22 +407,62 @@ async def test_wait_notebook_status_rejects_unknown_target(client: SCNetClient) 
         await client.wait_notebook_status("Sleeping", "nb-1")  # type: ignore[arg-type]
 
 
-def test_settings_load_credentials_from_dotenv(
+def test_settings_auto_creates_user_config_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    env_file = tmp_path / "scnet.env"
-    env_file.write_text(
-        "SCNET_USERNAME=bob\nSCNET_ACCESS_KEY=AK_DOTENV\n"
-        "SCNET_SECRET_KEY=SK_DOTENV\nSCNET_NOTEBOOK_ID=nb-9\n",
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+
+    settings = SCNetSettings.load()
+    cfg = default_config_path()
+
+    assert cfg == tmp_path / ".scnet-mcp" / ".config"
+    assert cfg.is_file()
+    content = cfg.read_text(encoding="utf-8")
+    assert "SCNET_USERNAME=" in content
+    assert settings.missing_fields() == [
+        "SCNET_USERNAME",
+        "SCNET_ACCESS_KEY",
+        "SCNET_SECRET_KEY",
+    ]
+
+
+def test_settings_loads_existing_user_config_without_overwriting(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    cfg = tmp_path / ".scnet-mcp" / ".config"
+    cfg.parent.mkdir(parents=True)
+    cfg.write_text(
+        "SCNET_USERNAME=alice\nSCNET_ACCESS_KEY=AK_HOME\n"
+        "SCNET_SECRET_KEY=SK_HOME\nSCNET_NOTEBOOK_ID=nb-home\n",
         encoding="utf-8",
     )
-    monkeypatch.setenv("SCNET_ENV_FILE", str(env_file))
+
+    settings = SCNetSettings.load()
+
+    assert settings.username == "alice"
+    assert settings.access_key_value == "AK_HOME"
+    assert settings.secret_key_value == "SK_HOME"
+    assert settings.notebook_id == "nb-home"
+    assert settings.missing_fields() == []
+
+
+def test_settings_load_credentials_from_config_file_override(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cfg_file = tmp_path / "custom.config"
+    cfg_file.write_text(
+        "SCNET_USERNAME=bob\nSCNET_ACCESS_KEY=AK_CUSTOM\n"
+        "SCNET_SECRET_KEY=SK_CUSTOM\nSCNET_NOTEBOOK_ID=nb-9\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("SCNET_CONFIG_FILE", str(cfg_file))
 
     settings = SCNetSettings.load()
 
     assert settings.username == "bob"
-    assert settings.access_key_value == "AK_DOTENV"
-    assert settings.secret_key_value == "SK_DOTENV"
+    assert settings.access_key_value == "AK_CUSTOM"
+    assert settings.secret_key_value == "SK_CUSTOM"
     assert settings.notebook_id == "nb-9"
     assert settings.missing_fields() == []
 

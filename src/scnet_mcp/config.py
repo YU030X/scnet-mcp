@@ -1,19 +1,48 @@
-"""Configuration for the SCNet client, loaded from environment variables or a .env file."""
+"""Configuration for the SCNet client, loaded from ``~/.scnet-mcp/.config`` or env vars."""
 
 from __future__ import annotations
 
+import contextlib
 import os
 from pathlib import Path
 
 from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+CONFIG_DIR_NAME = ".scnet-mcp"
+CONFIG_FILE_NAME = ".config"
+
+CONFIG_TEMPLATE = """# SCNet OpenAPI 2.0 credentials
+# Fill in your AK/SK below. Environment variables (SCNET_*) override this file.
+SCNET_USERNAME=
+SCNET_ACCESS_KEY=
+SCNET_SECRET_KEY=
+# SCNET_NOTEBOOK_ID=
+"""
+
+
+def default_config_path() -> Path:
+    """Return the default user config file path: ``~/.scnet-mcp/.config``."""
+    return Path.home() / CONFIG_DIR_NAME / CONFIG_FILE_NAME
+
+
+def ensure_config_file(path: Path | None = None) -> Path:
+    """Create ``~/.scnet-mcp/.config`` with a template if it does not exist yet."""
+    target = path if path is not None else default_config_path()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.exists():
+        target.write_text(CONFIG_TEMPLATE, encoding="utf-8")
+        if os.name != "nt":  # pragma: no cover - POSIX permission hardening
+            with contextlib.suppress(OSError):
+                target.chmod(0o600)
+    return target
+
 
 class SCNetSettings(BaseSettings):
     """SCNet OpenAPI 2.0 credentials and runtime knobs.
 
-    Reads ``SCNET_*`` environment variables and, unless disabled, a dotenv file
-    (``SCNET_ENV_FILE`` or ``.env`` in the working directory).
+    Reads ``SCNET_*`` environment variables first, falling back to
+    ``SCNET_CONFIG_FILE`` (or ``SCNET_ENV_FILE``) and then ``~/.scnet-mcp/.config``.
     """
 
     model_config = SettingsConfigDict(env_prefix="SCNET_", extra="ignore")
@@ -40,11 +69,24 @@ class SCNetSettings(BaseSettings):
         return value
 
     @classmethod
-    def load(cls, env_file: str | Path | None = None) -> SCNetSettings:
-        """Build settings, honouring ``SCNET_ENV_FILE`` before falling back to ``.env``."""
-        if env_file is None:
-            env_file = os.environ.get("SCNET_ENV_FILE") or ".env"
-        return cls(_env_file=env_file)
+    def load(
+        cls,
+        config_file: str | Path | None = None,
+        *,
+        ensure_default: bool = True,
+    ) -> SCNetSettings:
+        """Build settings from env vars and ``~/.scnet-mcp/.config`` (auto-created if absent)."""
+        if config_file is not None:
+            target = Path(config_file)
+        else:
+            override = os.environ.get("SCNET_CONFIG_FILE") or os.environ.get("SCNET_ENV_FILE")
+            if override:
+                target = Path(override)
+            else:
+                target = default_config_path()
+                if ensure_default:
+                    ensure_config_file(target)
+        return cls(_env_file=target)
 
     @property
     def access_key_value(self) -> str:

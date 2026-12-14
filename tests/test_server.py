@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -166,7 +167,9 @@ async def test_wait_notebook_status_passes_target(fake_client: FakeClient) -> No
     assert kwargs == {"timeout": 60, "interval": 5}
 
 
-async def test_get_client_is_cached_and_closable(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_get_client_is_cached_and_closable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     created: list[Any] = []
 
     class StubClient:
@@ -176,6 +179,7 @@ async def test_get_client_is_cached_and_closable(monkeypatch: pytest.MonkeyPatch
         async def aclose(self) -> None:
             created.append("closed")
 
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
     monkeypatch.setattr(server, "_client", None)
     monkeypatch.setattr(server, "SCNetClient", StubClient)
 
