@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# uv
+.uv/
+uv.toml
+
+# Environments and secrets
+.env
+.env.*
+!.env.example
+
+# Testing and linting caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Type checkers
+.mypy_cache/
+.pyright/
