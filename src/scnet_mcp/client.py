@@ -407,6 +407,7 @@ class SCNetClient:
 
         async def operation() -> list[dict[str, Any]]:
             rows: list[dict[str, Any]] = []
+            seen_ids: set[tuple[str, str]] = set()
             for endpoint in await self._endpoints():
                 try:
                     payload = await self._api(
@@ -423,6 +424,12 @@ class SCNetClient:
                 for record in _as_list(records):
                     if not isinstance(record, dict):
                         continue
+                    nb_id = str(record.get("id") or "")
+                    if nb_id:
+                        key = (endpoint.cluster, nb_id)
+                        if key in seen_ids:
+                            continue
+                        seen_ids.add(key)
                     row = strip_sensitive(record)
                     row["cluster"] = endpoint.cluster
                     rows.append(row)

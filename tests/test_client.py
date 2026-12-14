@@ -211,6 +211,37 @@ async def test_list_notebooks_strips_ssh_password(client: SCNetClient) -> None:
 
 
 @respx.mock
+async def test_list_notebooks_deduplicates_across_multiple_ai_urls(client: SCNetClient) -> None:
+    respx.post(TOKEN_URL).mock(return_value=httpx.Response(200, json=token_payload()))
+    respx.get(CENTER_URL).mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "code": 0,
+                "data": [
+                    {
+                        "aiUrls": [
+                            {"url": "https://ai-a.scnet.cn:65051", "enable": True},
+                            {"url": "https://ai-a.scnet.cn:65052", "enable": True},
+                        ]
+                    }
+                ],
+            },
+        )
+    )
+    record = {"id": "nb-dup", "notebookStatus": "Terminated"}
+    for port in (65051, 65052):
+        respx.get(
+            f"https://ai-a.scnet.cn:{port}/ai/openapi/v2/notebook/list?page=1&size=50"
+        ).mock(return_value=httpx.Response(200, json={"code": 0, "data": {"records": [record]}}))
+
+    rows = await client.list_notebooks()
+
+    assert len(rows) == 1
+    assert rows[0]["id"] == "nb-dup"
+
+
+@respx.mock
 async def test_get_notebook_status_strips_sensitive_fields(client: SCNetClient) -> None:
     token_route, center_route = mock_auth()
     token_route.mock(return_value=httpx.Response(200, json=token_payload()))

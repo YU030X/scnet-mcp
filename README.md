@@ -2,28 +2,22 @@
 
 轻量级 [MCP](https://modelcontextprotocol.io/) 服务器与命令行工具，封装 SCNet（国家超算互联网）OpenAPI 2.0 的 **Notebook 生命周期能力**：查询算力中心、列出实例、查看状态、启动、停止、等待状态。
 
-A lightweight MCP server and CLI wrapping the SCNet OpenAPI 2.0 Notebook endpoints
-that our workflow actually uses: centre discovery, listing, status, start, stop and
-status polling. No database, no policy engine, no unverified stubs.
-
----
-
-## 快速开始 / Quick start
+## 快速开始 
 
 ```powershell
-uvx --from git+https://github.com/<your-username>/scnet-mcp scnet-mcp list
+uvx --from git+https://github.com/YU030X/scnet-mcp scnet-mcp list
 ```
 
-本地开发 / from a checkout:
+本地开发
 
 ```powershell
 uv sync
 uv run scnet-mcp list
 ```
 
-## 功能 / Features
+## 功能
 
-| 工具 / Tool | 说明 / Description |
+| 工具 | 说明 |
 | --- | --- |
 | `list_centers` | 列出有权限的算力中心及其已启用的 AI 区 URL（cluster、aiUrls、zoneCount）。 |
 | `list_notebooks` | 遍历所有已启用 AI 区列出 Notebook，自动剔除 `sshPassword` 等敏感字段。 |
@@ -38,7 +32,7 @@ uv run scnet-mcp list
 - AK/SK 使用符合 SCNet OpenAPI 2.0 规范的 HMAC-SHA256 签名（键排序、紧凑 JSON）。
 - 令牌与 AI 端点在内存中做 TTL 缓存，鉴权失败时自动失效并重试一次。
 
-## 安装 / Installation
+## 安装
 
 需要 Python ≥ 3.11（开发环境使用 3.12）与 [uv](https://docs.astral.sh/uv/)。
 
@@ -52,7 +46,7 @@ git clone https://github.com/<your-username>/scnet-mcp; cd scnet-mcp; uv sync
 uvx --from git+https://github.com/<your-username>/scnet-mcp scnet-mcp list
 ```
 
-## MCP 客户端配置 / MCP client configuration
+## MCP 客户端配置
 
 服务器默认使用 STDIO 传输，运行 `scnet-mcp`（无子命令）即启动 MCP 服务器。
 
@@ -92,7 +86,7 @@ env = { SCNET_USERNAME = "your-name", SCNET_ACCESS_KEY = "your-ak", SCNET_SECRET
 
 推荐直接把凭据填进 `~/.scnet-mcp/.config`（首次运行自动创建模板），MCP 客户端配置中就无需再明文写密钥；也可通过 `SCNET_CONFIG_FILE` 指定自定义路径。
 
-## 命令行 / CLI usage
+## 命令行 
 
 ```powershell
 scnet-mcp                       # 启动 MCP STDIO 服务器（等同 serve）
@@ -107,7 +101,7 @@ scnet-mcp wait-stopped --notebook-id <id> --timeout 180
 
 输出为 JSON（`cluster` 字段标明所属算力中心）。
 
-## 环境变量 / Environment variables
+## 环境变量 
 
 | 变量 | 必填 | 说明 |
 | --- | --- | --- |
@@ -122,7 +116,7 @@ scnet-mcp wait-stopped --notebook-id <id> --timeout 180
 
 首次运行会自动在用户目录创建 `~/.scnet-mcp/.config` 模板，填入凭据即可（也可参考 `.env.example`）；环境变量优先级高于配置文件。
 
-## 开发与测试 / Development
+## 开发与测试
 
 ```powershell
 uv run ruff check src tests
@@ -142,6 +136,6 @@ tests/
   test_server.py
 ```
 
-## 许可证 / License
+## 许可证
 
 [MIT](LICENSE)
